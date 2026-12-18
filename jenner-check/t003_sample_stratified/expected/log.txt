@@ -1,0 +1,289 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* ******************************************************************** */
+5          /* ******************************************************************** */
+6          /* 			MACRO - Echantillonnage				*/
+7          /* ******************************************************************** */
+8          /* ******************************************************************** */
+9          /* Auteur 	: Sarah Daymier 					*/
+10         /* Date 	: 2019-05-14						*/
+11         /* -------------------------------------------------------------------- */
+12         /* Objectif : Macros pour réaliser des echantillonnages	stratifié	*/
+13         /* ******************************************************************** */
+14
+15         %macro obsnvars(ds);
+16            %global dset nvars nb_obs;
+17            %let dset=&ds;
+18
+19            /* Open data set passed as the macro parameter */
+20            %let dsid = %sysfunc(open(&dset));
+21
+22            /* If the data set exists, get the number of observations */
+23            /* and variables and then close the data set */
+24            %if &dsid %then
+25            %do;
+26               %let nb_obs =%sysfunc(attrn(&dsid,nobs));
+27               %let nvars=%sysfunc(attrn(&dsid,nvars));
+28               %let rc = %sysfunc(close(&dsid));
+29            %end;
+30
+31            /* Otherwise, write a message that the data set could not be opened */
+32            %else %put open for data set &dset failed - %sysfunc(sysmsg());
+33
+34         %mend obsnvars;
+35
+36         /* ******************************************************************** */
+37         /*  Macros - Echantillonnage Stratifie					*/
+38         /* (selon la fréquence des observations par rapport a une modalité) 	*/
+39         /* ******************************************************************** */
+40
+41         %macro sample_stratified_with_frequency(  tabin =
+42         					, var_strat =
+43         					, SampleRate =
+44         					, ID = );
+45
+46         /* ******************************************************************** */
+47         /* Paramètres								*/
+48         /* -------------------------------------------------------------------- */
+49         /* - TABIN 		: Table en entrée 				*/
+50         /* - VAR_STRAT 	: Variable pour la strate				*/
+51         /* - SampleRate : Pourcentage obs que doit contenir echantillon en sortie */
+52         /* - ID 		: Liste des identifiants (permet de faire la jointure 	*/
+53         /*				  avec la base en input)		*/
+54         /* - TABOUT		: Base en sortie (échantillon) 			*/
+55         /* ******************************************************************** */
+56
+57         	/* Etape 0 - Calcul de la sampsize */
+58         	/* %let dsid     = %sysfunc(open(&tabin.,in));
+59         	%let nb_obs   = %sysfunc(attrn(&dsid,nobs));
+60         	%put &nb_obs.; */
+61
+62         	proc sql;
+63         		create table tmp as
+64         		select *
+65         		from &tabin.
+66         	; quit;
+67         	%let nb_obs = &sqlobs.;
+68         	%put &nb_obs.;
+69
+70
+71         	%put >>> &nb_obs.;
+72         	%let SampleSize = %sysevalf(&nb_obs. * &SampleRate., floor);
+73         	%put >>>> Taille echantillon : &SampleSize.;
+74
+75
+76         	/* Etape 1 - Calcul des frequences */
+77         	proc freq data =  &tabin.;
+78         		tables &var_strat. / out = NEWFREQ ;
+79         	run;
+80
+81         	/* Etape 2 - Calcul de la sampsize */
+82         	DATA NEWFREQ2 ERROR;
+83         		 SET NEWFREQ;
+84         		 SAMPNUM=(PERCENT * &SampleSize.)/100;
+85         		 _NSIZE_= ROUND(SAMPNUM,1);
+86         		 SAMPNUM=ROUND(SAMPNUM,.01);
+87         		 IF _NSIZE_=0 THEN OUTPUT ERROR;
+88         		 IF _NSIZE_=0 THEN DELETE;
+89         		 OUTPUT NEWFREQ2;
+90         	run;
+91
+92         	/* Etape 3 - Nettoyage de la base */
+93         	DATA NEWFREQ3;
+94         		SET NEWFREQ2;
+95         		KEEP &var_strat. _NSIZE_;
+96         	run;
+97
+98         	/* Etape 4 - Preparation des bases avant échantillonnage */
+99         	PROC SORT DATA = NEWFREQ3;	BY &var_strat.; run;
+100        	PROC SORT DATA = &tabin.;	BY &var_strat.; run;
+101
+102        	/* Etape 5 - Echantillonnage stratifié */
+103        	PROC SURVEYSELECT DATA=&tabin.
+104        		OUT=SAMPLSTRATA
+105        		SAMPSIZE=NEWFREQ3;
+106        		STRATA &var_strat.;
+107        		ID &ID.  &var_strat.;
+108        	run;
+109
+110        	/* Etape 6 - Vérification */
+111        	PROC FREQ DATA = SAMPLSTRATA;
+112        		TABLES &var_strat./OUT=SAMPFREQ NOPRINT;
+113        	run;
+114
+115        	/* Etape 7 - Jointure avec la base en entrée - objectif ajouter les variables explicatives */
+116        	proc sort data = SAMPLSTRATA; by &ID.; run;
+117        	proc sort data = &tabin.; by &ID.; run;
+118
+119        	/* Etape 8 - Création de la base d'apprentissage */
+120        	data apprentissage;
+121        		merge SAMPLSTRATA (in= a drop= SelectionProb SamplingWeight)
+122        				&tabin. (in= b);
+123        		by &ID.;
+124        		if a;
+125        	run;
+126
+127        	/* Etape 8 - Création de la base d'apprentissage */
+128        	proc sql;
+129        		create table test as
+130        		select *
+131        		from &tabin.
+132        		where &ID. not in (select distinct &ID. from apprentissage)
+133        		;quit;
+134
+135        	/* Etape 8 - Nettoyage de la work */
+136        	PROC DELETE DATA =  NEWFREQ
+137        						NEWFREQ2
+138        						NEWFREQ3
+139        						SAMPFL
+140        						SAMPLSTRATA
+141        						SAMPFREQ
+142        						ERROR;
+143        	run;
+144
+145        %mend;
+146
+147
+148
+149
+150        /* ******************************************************************** */
+151        /* Caller: small mock table (id, region, income)                         */
+152        /* ******************************************************************** */
+153        data clients;
+154        	do id = 1 to 60;
+155        		if id <= 30 then region = "NORD";
+156        		else if id <= 48 then region = "SUD";
+157        		else region = "EST";
+158        		income = 1000 + id * 17;
+159        		output;
+160        	end;
+161        run;
+
+NOTE: The data set WORK.CLIENTS has 60 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+162
+163        %sample_stratified_with_frequency(tabin = clients
+164        								, var_strat = region
+165        								, SampleRate = 0.5
+166        								, ID = id);
+NOTE: Table WORK.TMP created, with 60 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+60
+>>> 60
+>>>> Taille echantillon : 30
+NOTE: There were 60 observations read from the data set WORK.CLIENTS.
+NOTE: The data set WORK.NEWFREQ has 3 observations and 3 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK.NEWFREQ.
+NOTE: The data set WORK.NEWFREQ2 has 3 observations and 5 variables.
+NOTE: The data set WORK.ERROR has 0 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK.NEWFREQ2.
+NOTE: The data set WORK.NEWFREQ3 has 3 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 3 observations read from the data set WORK.NEWFREQ3.
+NOTE: The data set WORK.NEWFREQ3 has 3 observations and 2 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 60 observations read from the data set WORK.CLIENTS.
+NOTE: The data set WORK.CLIENTS has 60 observations and 3 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE SURVEYSELECT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 30 observations read from the data set WORK.SAMPLSTRATA.
+NOTE: The data set WORK.SAMPFREQ has 3 observations and 3 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 30 observations read from the data set WORK.SAMPLSTRATA.
+NOTE: The data set WORK.SAMPLSTRATA has 30 observations and 4 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 60 observations read from the data set WORK.CLIENTS.
+NOTE: The data set WORK.CLIENTS has 60 observations and 3 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 30 observations read from the data set WORK.SAMPLSTRATA.
+NOTE: There were 60 observations read from the data set WORK.CLIENTS.
+NOTE: The data set WORK.APPRENTISSAGE has 30 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Table WORK.TEST created, with 30 rows and 3 columns.
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.03 seconds
+      cpu time            0.03 seconds
+      
+
+NOTE: Deleting WORK.NEWFREQ (memtype=DATA).
+NOTE: Deleting WORK.NEWFREQ2 (memtype=DATA).
+NOTE: Deleting WORK.NEWFREQ3 (memtype=DATA).
+WARNING: File WORK.SAMPFL.DATA does not exist.
+NOTE: Deleting WORK.SAMPLSTRATA (memtype=DATA).
+NOTE: Deleting WORK.SAMPFREQ (memtype=DATA).
+NOTE: Deleting WORK.ERROR (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+167
+168        proc freq data = apprentissage; tables region; run;
+NOTE: There were 30 observations read from the data set WORK.APPRENTISSAGE.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+169        proc freq data = test; tables region; run;
+NOTE: There were 30 observations read from the data set WORK.TEST.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

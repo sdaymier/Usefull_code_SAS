@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_vcramer",
+  "source_file": "EDA/MACRO_VCramer",
+  "source_blob_sha": "a2c6c033bb259e6f34790a208a7bae23f181bbf9",
+  "source_commit": "58b4823af38e844069c061ac3fdcc3e509929e29",
+  "notes": "VCramer macro (cramer) over four categorical variables; sashelp.imagerw replaced by 16 bundled mock rows in work.imagerw and the caller's tabin pointed at it; macro body unchanged"
+}

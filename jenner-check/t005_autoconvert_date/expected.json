@@ -1,0 +1,16 @@
+{
+  "_captured_at": "2026-12-18T18:43:28.883929Z",
+  "_captured_run_id": "r_c93081c7367b47e0bf683321278d3612",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    ">>>>>>>>>>>>> 01MAR2020",
+    "NOTE: Option DATESTYLE changed to MDY."
+  ],
+  "log_does_not_contain": [
+    "ERROR: File",
+    "ERROR: Variable",
+    "ERROR 180",
+    "[JENNER-ERROR"
+  ]
+}

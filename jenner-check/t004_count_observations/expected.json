@@ -1,0 +1,13 @@
+{
+  "_captured_at": "2026-12-18T18:43:28.871727Z",
+  "_captured_run_id": "r_677dfb3c0af34daf9c5aa4e4d340e700",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: Table WORK.TMP created, with 100 rows and 15 columns."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}

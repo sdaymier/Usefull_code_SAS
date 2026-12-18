@@ -1,0 +1,14 @@
+{
+  "_captured_at": "2026-12-18T18:43:28.897429Z",
+  "_captured_run_id": "r_d585cecb929843a3abbb7deb371c6fd8",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: PROCEDURE SGRENDER used",
+    "NOTE: The data set WORK.TAB_CORR has 25 observations and 3 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}

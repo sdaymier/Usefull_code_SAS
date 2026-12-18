@@ -1,0 +1,487 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* sample data standing in for sashelp.imagerw (bundled mock rows) */
+5          data work.imagerw;
+6          	input display $ query $ read $ write $;
+7          	datalines;
+24         ;
+25         run;
+
+NOTE: The data set WORK.IMAGERW has 16 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+26
+27         /* **************************************************** */
+28         /* Macro programme : VCramer                            */
+29         /* **************************************************** */
+30         /* PARAMETRE EN ENTREE 									                */
+31         /* 	-> TABIN : base en entrée 							            */
+32         /*  -> TABOUT: nom de la matrice en sortie 				      */
+33         /*  -> liste : liste des variables a étudier 			      */
+34         /* **************************************************** */
+35         /* Sortie : Matrice 2x2 symétrique qui synthétise les   */
+36         /* résultats pour chaque paire de variable              */
+37         /* **************************************************** */
+38
+39         %macro cramer(tabin = , tabout = , liste = );
+40
+41         	/* ************************************************ */
+42         	/* 0- Initialisation de l'environnement		          */
+43         	/* ************************************************ */
+44         	proc delete data=matrice; run;
+45         	data matrice;
+46         		set _null_;
+47         		format var1 $25. var2 $25.;
+48         	run;
+49
+50         	/* ************************************************ */
+51         	/* 1- Calcul du VCramer pour chaque couple de var   */
+52         	/* ************************************************ */
+53         	%let i = 1;
+54         	%do %while (%scan(&liste., &i.) ne );
+55         		%let var1 = %scan(&liste.,&i.) ;
+56
+57         		%let j = 1;
+58         		%do %while (%scan(&liste., &j.) ne );
+59         			%let var2 = %scan(&liste,&j.) ;
+60
+61         			%put >>>> Détermination du VCramer entre &var1. et &var2.;
+62
+63         			proc freq data = &tabin. noprint;
+64         				tables &var1.* &var2. /chisq;
+65         				output cramv out=cram;
+66         			run;
+67
+68         			data matrice;
+69         				set matrice cram (in=a);
+70         				if a then do;
+71         					var1="&var1.";
+72         					var2="&var2.";
+73         				end;
+74         			run;
+75
+76         			proc delete data= cram ; run;
+77         			%let j = %eval(&j. + 1);
+78         		%end ;
+79
+80         		%let i = %eval(&i. + 1);
+81         	%end ;
+82
+83         	/* ************************************************ */
+84         	/* 2- Mise en forme finale                          */
+85         	/* ************************************************ */
+86         	proc sort data=matrice; by var1 var2; run;
+87         	proc transpose data=matrice out=&tabout. (drop=_name_ _label_);
+88         		id var2;
+89         		by var1;
+90         		var _cramv_;
+91         	run;
+92
+93
+94         %mend cramer;
+95
+96         /* **************************************************** */
+97         /* Exemple de lancement :                               */
+98         /* **************************************************** */
+99         %cramer(  tabin = work.imagerw
+100        		, liste = display query read write
+101        		, tabout = matrice_cramerm );
+WARNING: File WORK.MATRICE.DATA does not exist.
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: The data set WORK.MATRICE has 0 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre display et display
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 0 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 1 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre display et query
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 2 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre display et read
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 2 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 3 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre display et write
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 3 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 4 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre query et display
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 4 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 5 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre query et query
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 5 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 6 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre query et read
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 6 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 7 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre query et write
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 7 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 8 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre read et display
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 8 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 9 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre read et query
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 9 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 10 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre read et read
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 10 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 11 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre read et write
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 11 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 12 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre write et display
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 12 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 13 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre write et query
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 13 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 14 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre write et read
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 14 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 15 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+>>>> Détermination du VCramer entre write et write
+NOTE: There were 16 observations read from the data set WORK.IMAGERW.
+WARNING: 100% of the cells have expected counts less than 5. Chi-Square may not be a valid test.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 15 observations read from the data set WORK.MATRICE.
+NOTE: There were 1 observations read from the data set WORK.CRAM.
+NOTE: The data set WORK.MATRICE has 16 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.CRAM (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 16 observations read from the data set WORK.MATRICE.
+NOTE: The data set WORK.MATRICE has 16 observations and 3 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: The data set WORK.MATRICE_CRAMERM has 4 observations and 5 variables.
+NOTE: PROCEDURE TRANSPOSE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

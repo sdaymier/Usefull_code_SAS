@@ -1,0 +1,7 @@
+{
+  "bundle": "t005_autoconvert_date",
+  "source_file": "MacroVariable/AutoConvert_date_format.sas",
+  "source_blob_sha": "c58b2d86657cb1580df8396a2675d0e08bb6b371",
+  "source_commit": "58b4823af38e844069c061ac3fdcc3e509929e29",
+  "notes": "convert_format_date macro and its two example calls; script unchanged"
+}

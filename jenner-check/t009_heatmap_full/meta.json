@@ -1,0 +1,7 @@
+{
+  "bundle": "t009_heatmap_full",
+  "source_file": "EDA/MACRO_HeatMap_Correlation",
+  "source_blob_sha": "54beaa4512ac1b42ecbf8b3f43ac525a03bd8326",
+  "source_commit": "58b4823af38e844069c061ac3fdcc3e509929e29",
+  "notes": "prepCorrData + heatmap_correlation macros unchanged, called on a 30-row mock table (cible/hors_scope globals set by the caller)"
+}

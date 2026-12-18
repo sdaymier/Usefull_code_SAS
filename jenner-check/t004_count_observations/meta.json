@@ -1,0 +1,7 @@
+{
+  "bundle": "t004_count_observations",
+  "source_file": "MacroVariable/Count_number_observation_SASBase.sas",
+  "source_blob_sha": "ae5fc9e243a7311efedc0f46864ff4a3c4ee232b",
+  "source_commit": "58b4823af38e844069c061ac3fdcc3e509929e29",
+  "notes": "Three ways to count observations of sashelp.cars; script unchanged"
+}
