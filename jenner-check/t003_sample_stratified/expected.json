@@ -1,0 +1,14 @@
+{
+  "_captured_at": "2026-12-18T18:43:32.846610Z",
+  "_captured_run_id": "r_ecbf000601d543f88583532cc628b270",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set WORK.APPRENTISSAGE has 30 observations and 3 variables.",
+    "NOTE: Table WORK.TEST created, with 30 rows and 3 columns."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}

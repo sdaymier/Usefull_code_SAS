@@ -1,0 +1,14 @@
+{
+  "_captured_at": "2026-12-18T18:43:28.849259Z",
+  "_captured_run_id": "r_3055428e319246e9bb12eea9bb9279c2",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set WORK.MATRICE_CRAMERM has 4 observations and 5 variables.",
+    "NOTE: PROCEDURE TRANSPOSE used"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}

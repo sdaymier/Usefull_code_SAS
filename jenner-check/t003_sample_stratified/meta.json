@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_sample_stratified",
+  "source_file": "Sample/Sample_Stratified.sas",
+  "source_blob_sha": "96598e609923e82f09d3946647ce6019bfbab5fa",
+  "source_commit": "58b4823af38e844069c061ac3fdcc3e509929e29",
+  "notes": "sample_stratified_with_frequency macro, unchanged, plus a caller on a 60-row mock table with 3 strata"
+}

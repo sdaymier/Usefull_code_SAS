@@ -1,0 +1,148 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* ******************************************************************** */
+5          /* >>> Macro permettant de construire la matrice de corrélation 		*/
+6          /* ******************************************************************** */
+7          %macro prepCorrData(in=,out=);
+8
+9          	data tmp;
+10         		set &in.;
+11         		keep _numeric_;
+12         		drop &var_cible. hors_scope;
+13         	run;
+14         	/* Run corr matrix for input data, all numeric vars */
+15         	proc corr data=tmp noprint
+16         		pearson
+17         		outp=_tmpCorr
+18         		vardef=df
+19         	;run;
+20
+21         	/* prep data for heat map */
+22         	data &out.;
+23         		keep x y r;
+24         		set _tmpCorr(where=(_TYPE_="CORR"));
+25         		array v{*} _numeric_;
+26         		x = _NAME_;
+27         		do i = dim(v) to 1 by -1;
+28         		y = vname(v(i));
+29         		r = v(i);
+30         		/* creates a lower triangular matrix */
+31         		if (i<_n_) then
+32         		  r=.;
+33         		output;
+34         		end;
+35         	run;
+36
+37         	proc delete data = tmp _tmpcorr; run;
+38
+39         %mend;
+40
+41
+42         /* ******************************************************************** */
+43         /* >>> Macro permettant de créer la heatmap								*/
+44         /* ******************************************************************** */
+45
+46         %macro heatmap_correlation(tabin = , tabout = );
+47
+48         	/* ---------------------------------------------------------------- */
+49         	/* 1. Création de la matrice de corrélation 						*/
+50         	/* ---------------------------------------------------------------- */
+51         	%prepCorrData(in=&tabin.,out=tab_corr);
+52
+53         	/* ---------------------------------------------------------------- */
+54         	/* 2. Construction du template a remplir avec les données 			*/
+55         	/* ---------------------------------------------------------------- */
+56         	ods path work.mystore(update) sashelp.tmplmst(read);
+57         	proc template;
+58         	  define statgraph corrHeatmap;
+59         	   dynamic _Title;
+60         	    begingraph;
+61         	      entrytitle _Title;
+62         	      rangeattrmap name='map';
+63         	      /* Get ideas from http://colorbrewer.org                   */
+64         	      range -1 - 1 / rangecolormodel=(cxD8B365 cxF5F5F5 cx5AB4AC);
+65         	      endrangeattrmap;
+66         	      rangeattrvar var=r attrvar=r attrmap='map';
+67         	      layout overlay /
+68         	        xaxisopts=(display=(line ticks tickvalues))
+69         	        yaxisopts=(display=(line ticks tickvalues));
+70         	        heatmapparm x = x y = y colorresponse = r /
+71         	          xbinaxis=false ybinaxis=false
+72         	          name = "heatmap" display=all;
+73         	        continuouslegend "heatmap" /
+74         	          orient = vertical location = outside title="Pearson Correlation";
+75         	      endlayout;
+76         	    endgraph;
+77         	  end;
+78         	run;
+79
+80         	/* ---------------------------------------------------------------- */
+81         	/* 3. Affichage de la heatmap 										*/
+82         	/* ---------------------------------------------------------------- */
+83         	proc sgrender data=&tabout. template=corrHeatmap;
+84         	   dynamic _title="Corr matrix";
+85         	run;
+86
+87         %mend;
+88
+89
+90
+91
+92         data donnees;
+93         	do i = 1 to 30;
+94         		cible = mod(i,2); hors_scope = 0; a = i; b = i*2 + mod(i,3); c = 30 - i + mod(i,5); d = mod(i*7,10);
+95         		output;
+96         	end;
+97         run;
+
+NOTE: The data set WORK.DONNEES has 30 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+98         %let var_cible = cible;
+99         %heatmap_correlation(tabin = donnees, tabout = tab_corr);
+
+NOTE: There were 30 observations read from the data set WORK.DONNEES.
+NOTE: The data set WORK.TMP has 30 observations and 5 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: The data set WORK._TMPCORR has 8 observations and 7 variables.
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 5 observations read from the data set WORK._TMPCORR.
+      WHERE _TYPE_='CORR';
+NOTE: The data set WORK.TAB_CORR has 25 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+NOTE: Deleting WORK.TMP (memtype=DATA).
+NOTE: Deleting WORK._TMPCORR (memtype=DATA).
+NOTE: PROCEDURE DELETE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: STATGRAPH 'corrHeatmap' has been saved to: WORK.MYSTORE
+NOTE: PROCEDURE TEMPLATE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: PROCEDURE SGRENDER used (Total process time):
+      real time           0.14 seconds
+      cpu time            0.13 seconds
+      
+

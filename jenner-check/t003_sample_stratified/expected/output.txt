@@ -1,0 +1,43 @@
+                                                   The Jenner System               18:43 Friday, December 18, 2026     1
+
+                                                   The FREQ Procedure
+
+                                                                 Cumulative    Cumulative
+                              region    Frequency     Percent     Frequency      Percent
+                              -----------------------------------------------------------
+                              EST             12       20.00            12        20.00
+                              NORD            30       50.00            42        70.00
+                              SUD             18       30.00            60       100.00
+                                                   The Jenner System               18:43 Friday, December 18, 2026     2
+
+                                               The SURVEYSELECT Procedure
+
+                                        Selection Method  Simple Random Sampling
+                                        Strata Variable   region                
+
+                                           Input Data Set        CLIENTS    
+                                           Random Number Seed    20200102   
+                                           Sample Size Data Set  NEWFREQ3   
+                                           Number of Strata      3          
+                                           Total Sample Size     30         
+                                           Output Data Set       SAMPLSTRATA
+                                                   The Jenner System               18:43 Friday, December 18, 2026     3
+
+                                                   The FREQ Procedure
+
+                                                                 Cumulative    Cumulative
+                              region    Frequency     Percent     Frequency      Percent
+                              -----------------------------------------------------------
+                              EST              6       20.00             6        20.00
+                              NORD            15       50.00            21        70.00
+                              SUD              9       30.00            30       100.00
+                                                   The Jenner System               18:43 Friday, December 18, 2026     4
+
+                                                   The FREQ Procedure
+
+                                                                 Cumulative    Cumulative
+                              region    Frequency     Percent     Frequency      Percent
+                              -----------------------------------------------------------
+                              EST              6       20.00             6        20.00
+                              NORD            15       50.00            21        70.00
+                              SUD              9       30.00            30       100.00
